@@ -66,8 +66,9 @@ enum MoodReader {
             if !context.isEmpty { prompt += "Just before:\n" + context.joined(separator: "\n") + "\n" }
             if let speaker { prompt += "Speaker: \(speaker)" + ((about ?? "").isEmpty ? "" : " (\(about!))") + "\n" }
             prompt += "Line to perform: \(line)"
+            let request = prompt
             // Don't hold the line up for long: past ~1.2 s, the rules decide.
-            if let picked = await withTimeout(1.2, { await ask(prompt) }) { return picked }
+            if let picked = await withTimeout(1.2, { await ask(request) }) { return picked }
         }
         #endif
         return quick
