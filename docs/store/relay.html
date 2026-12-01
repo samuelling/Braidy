@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><title>relay</title>
+<p>Passing screenshots back to the page that opened this one…</p>
+<script>
+// Hands this folder's App Store screenshots to the window that opened it (used when uploading them to App Store Connect).
+(async () => {
+  const names = (new URLSearchParams(location.search).get('f') || '').split(',').filter(n => /^[\w.-]+\.(png|jpg)$/.test(n));
+  const files = [];
+  for (const n of names) files.push({ n, b: await (await fetch(n)).arrayBuffer() });
+  if (window.opener) { window.opener.postMessage({ relay: files }, 'https://appstoreconnect.apple.com'); document.body.textContent = 'Sent ' + files.length + '.'; setTimeout(() => close(), 800); }
+  else document.body.textContent = 'No opener.';
+})();
+</script>
