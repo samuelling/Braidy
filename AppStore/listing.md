@@ -51,7 +51,7 @@ anywhere in the listing or screenshots (other people's IP stays out).
 
 **Keywords (≤100, no spaces after commas)**
 
-`read aloud,kids,pre-reader,learn to read,video games,dialogue,text to speech,subtitles,dyslexia,voices`
+`read aloud,kids,pre-reader,learn to read,games,dialogue,text to speech,subtitles,dyslexia,voices`
 
 **Support URL:** https://linglab.org/Braidy/
 **Marketing URL:** https://linglab.org/Braidy/
