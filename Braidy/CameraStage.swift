@@ -37,6 +37,12 @@ struct CameraStage: View {
             ZStack(alignment: .topLeading) {
                 CameraPreview(camera: camera)
                     .frame(width: geo.size.width, height: geo.size.height)
+                if let demo = camera.demoFrame {
+                    Image(decorative: demo, scale: 1)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                }
                 RegionBox(region: $region, frame: frame, editing: editing)
                 ForEach(ignoreZones.indices, id: \.self) { i in
                     RegionBox(region: Binding(get: { i < ignoreZones.count ? ignoreZones[i] : .zero },

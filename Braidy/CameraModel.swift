@@ -13,6 +13,8 @@ final class CameraModel: NSObject, ObservableObject {
     @Published var imageSize = CGSize(width: 16, height: 9)
     @Published var rows: [TextRow] = []
     @Published var maxZoom: CGFloat = 1
+    /// Simulator only (it has no camera): the demo game screen shown and read instead.
+    @Published var demoFrame: CGImage?
     var zoom: CGFloat = 1 { didSet { applyZoom() } }
 
     /// Called on the main thread with each analyzed frame's rows.
@@ -74,6 +76,10 @@ final class CameraModel: NSObject, ObservableObject {
     // MARK: Setup
 
     func start() {
+        #if targetEnvironment(simulator)
+        startDemoFeed()
+        return
+        #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             configure()
@@ -88,8 +94,35 @@ final class CameraModel: NSObject, ObservableObject {
         }
     }
 
+    #if targetEnvironment(simulator)
+    private var demoTimer: Timer?
+
+    /// The simulator has no camera, so it "sees" an original demo game scene (Assets: DemoScreen1–3),
+    /// moving to the next line every 6 seconds. Used for testing and App Store screenshots.
+    private func startDemoFeed() {
+        authorized = true
+        guard demoTimer == nil else { return }
+        let frames = (1...3).compactMap { UIImage(named: "DemoScreen\($0)")?.cgImage }
+        guard !frames.isEmpty else { return }
+        let started = Date()
+        demoTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let img = frames[Int(Date().timeIntervalSince(started) / 6) % frames.count]
+            if self.demoFrame !== img { self.demoFrame = img }
+            guard self.listening else { return }
+            let size = CGSize(width: img.width, height: img.height)
+            self.videoQueue.async {
+                self.analyze(VNImageRequestHandler(cgImage: img, orientation: .up, options: [:]), size: size)
+            }
+        }
+    }
+    #endif
+
     /// Turn the camera off (when Braidy leaves the screen).
     func stop() {
+        #if targetEnvironment(simulator)
+        demoTimer?.invalidate(); demoTimer = nil
+        #endif
         videoQueue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
 
@@ -247,7 +280,12 @@ extension CameraModel: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard now.timeIntervalSince(lastAnalysis) >= 0.12 else { return }
         lastAnalysis = now
 
-        let width = CVPixelBufferGetWidth(pixels), height = CVPixelBufferGetHeight(pixels)
+        let size = CGSize(width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels))
+        analyze(VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:]), size: size)
+    }
+
+    /// Read the text inside the reading box of one frame.
+    fileprivate func analyze(_ handler: VNImageRequestHandler, size: CGSize) {
         // Reading box is top-left origin; Vision wants bottom-left.
         let r = region
         let roi = CGRect(x: r.minX, y: 1 - r.maxY, width: r.width, height: r.height)
@@ -255,7 +293,6 @@ extension CameraModel: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard !roi.isNull, roi.width > 0.02, roi.height > 0.02 else { return }
         request.regionOfInterest = roi
 
-        let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:])
         try? handler.perform([request])
 
         var items: [TextRow] = []
@@ -279,7 +316,6 @@ extension CameraModel: AVCaptureVideoDataOutputSampleBufferDelegate {
             items.append(TextRow(text: s, box: box))
         }
         let rows = Self.assemble(items)
-        let size = CGSize(width: width, height: height)
         DispatchQueue.main.async {
             if self.imageSize != size { self.imageSize = size }
             if self.rows != rows { self.rows = rows }
