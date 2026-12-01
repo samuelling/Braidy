@@ -1,0 +1,51 @@
+name: Screenshots
+
+# App Store screenshots from the simulators. In the simulator Braidy "sees" the original demo game scene
+# (CameraModel.startDemoFeed), so these show the app reading real lines. iPhone 6.9" (1320x2868) and
+# iPad 13" (2064x2752) PNGs come back as the "screenshots" artifact. Runs by hand.
+on: workflow_dispatch
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Braidy.xcodeproj -target Braidy -sdk iphonesimulator -configuration Release \
+            SYMROOT=$PWD/build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build 2>&1 | tail -20
+      - name: Take the screenshots
+        run: |
+          B=com.samuelling.braidy
+          APP=$(find build -name 'Braidy.app' -maxdepth 3 | head -1)
+          pick() { xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for r,v in d.items() if 'iOS' in r for x in v if x['name'].startswith('$1')]
+          print(c[-1]['udid'])"; }
+          mkdir -p shots
+          for dev in "iPhone 17 Pro Max:iphone" "iPad Pro 13:ipad"; do
+            U=$(pick "${dev%%:*}"); N=${dev##*:}
+            xcrun simctl boot $U || true; xcrun simctl bootstatus $U -b
+            xcrun simctl ui $U appearance dark
+            xcrun simctl status_bar $U override --time 9:41 --dataNetwork wifi --wifiBars 3 --batteryState charged --batteryLevel 100
+            xcrun simctl install $U "$APP"
+            xcrun simctl privacy $U grant microphone $B || true
+            xcrun simctl privacy $U grant camera $B || true
+            # 1: the first-run tutorial
+            xcrun simctl launch $U $B; sleep 10
+            xcrun simctl io $U screenshot shots/${N}_1_tutorial.png
+            xcrun simctl terminate $U $B || true
+            # 2-4: reading the demo scene, a few lines apart
+            xcrun simctl spawn $U defaults write $B onboarded -bool YES
+            xcrun simctl launch $U $B
+            sleep 11; xcrun simctl io $U screenshot shots/${N}_2_reading.png
+            sleep 6;  xcrun simctl io $U screenshot shots/${N}_3_reading.png
+            sleep 6;  xcrun simctl io $U screenshot shots/${N}_4_reading.png
+            xcrun simctl shutdown $U || true
+          done
+          sips -g pixelWidth -g pixelHeight shots/*.png
+      - uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: shots }
