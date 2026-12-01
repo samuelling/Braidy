@@ -74,7 +74,7 @@ struct PrivacyView: View {
                 ExplainRow(icon: "camera.fill", color: Theme.cyan, title: "Camera",
                            text: "The picture is read for words right here, a few times a second, and then thrown away. It's never saved or sent anywhere.")
                 ExplainRow(icon: "mic.fill", color: Theme.violet, title: "Microphone",
-                           text: "Used only to tell whether the game is speaking, so Braidy doesn't talk over it. Apple's on-device sound check answers \"speech or not?\". Audio is never recorded, saved or sent.")
+                           text: "Used only to tell whether the game is speaking, so Braidy doesn't talk over it. Apple's on-device sound check answers \"speech or not?\". Audio is never recorded, saved or sent. The camera and microphone switch off as soon as Braidy leaves the screen.")
                 ExplainRow(icon: "internaldrive.fill", color: Theme.pink, title: "What's kept",
                            text: "Your settings, the reading box and character list for each game, and (with ElevenLabs) the saved audio of lines already read. You can clear the saved audio in Options. Deleting the app removes everything.")
                 ExplainRow(icon: "person.crop.circle.badge.xmark", color: Theme.green, title: "No accounts, ads or tracking",
