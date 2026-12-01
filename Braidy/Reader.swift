@@ -328,10 +328,29 @@ final class Reader: ObservableObject {
         return CGRect(x: a[0], y: a[1], width: a[2], height: a[3])
     }
 
+    /// True between start() and suspend(), so returning to the app only restarts what was running.
+    private(set) var running = false
+
     func start() {
+        running = true
         camera.start()
         applyListening()
         if hasElevenKey && elevenVoices.isEmpty { loadElevenVoices() }
+    }
+
+    /// Braidy left the screen: camera, microphone and speech all stop at once rather than waiting
+    /// for iOS to pause the app, and the audio session is released for other apps.
+    func suspend() {
+        guard running else { return }
+        running = false
+        pendingLine?.cancel()
+        moodTask?.cancel()
+        speaker.stop()
+        listener.stop()
+        camera.stop()
+        audioQueue.async {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     /// Playback-only when not listening; play-and-record (still out of the speaker, mixing with

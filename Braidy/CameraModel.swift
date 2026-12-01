@@ -88,6 +88,11 @@ final class CameraModel: NSObject, ObservableObject {
         }
     }
 
+    /// Turn the camera off (when Braidy leaves the screen).
+    func stop() {
+        videoQueue.async { if self.session.isRunning { self.session.stopRunning() } }
+    }
+
     private func configure() {
         authorized = true
         if device != nil {

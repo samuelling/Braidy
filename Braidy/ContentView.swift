@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var reader = Reader()
     @AppStorage("onboarded") private var onboarded = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var resumeOnReturn = false
     @State private var editing = false
     @State private var showOptions = false
     @State private var showOnboarding = false
@@ -47,6 +49,18 @@ struct ContentView: View {
             if onboarded { reader.start() } else { showOnboarding = true }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        // Never keep the mic or camera on while Braidy is in the background.
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                resumeOnReturn = reader.running
+                reader.suspend()
+            case .active:
+                if resumeOnReturn { resumeOnReturn = false; reader.start() }
+            default:
+                break
+            }
+        }
         .sheet(isPresented: $showOptions) {
             OptionsView(reader: reader, camera: reader.camera, cast: reader.cast, editing: $editing) {
                 showOptions = false
