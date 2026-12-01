@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braidy · Demo screen</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1d12; overflow: hidden;
+    font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; }
+  /* A made-up little game world: rolling hills, a cottage, a moon. */
+  #world { position: absolute; inset: 0; background: linear-gradient(#2b1a5c 0%, #4a3a8f 45%, #7cc46a 45%, #3f8a3c 100%); }
+  .hill { position: absolute; border-radius: 50%; background: #5aa84f; }
+  .moon { position: absolute; top: 8%; right: 12%; width: 9vmin; height: 9vmin; border-radius: 50%; background: #fff6c8; box-shadow: 0 0 40px #fff6c8; }
+  .house { position: absolute; left: 14%; top: 30%; width: 16vmin; height: 13vmin; background: #c7744a; }
+  .house:before { content: ""; position: absolute; left: -2vmin; top: -9vmin; border: 10vmin solid transparent; border-bottom: 9vmin solid #7a3b2e; border-top: 0; }
+  .hud { position: absolute; top: 3vmin; left: 3vmin; color: #fff; font-weight: 800; font-size: 2.6vmin; opacity: .85; }
+  /* The dialogue box, bottom of the screen, like most games. */
+  #box { position: absolute; left: 6%; right: 6%; bottom: 5%; min-height: 20vh; background: rgba(10, 8, 30, .92);
+    border: .6vmin solid #fff; border-radius: 2vmin; padding: 4vh 4vw 3vh; color: #fff; }
+  #name { position: absolute; top: -3.4vh; left: 3vw; background: #ffd650; color: #1a1236; font-weight: 900;
+    font-size: 3.4vmin; padding: .5vh 1.6vw; border-radius: 1vmin; }
+  #text { font-size: 4.4vmin; line-height: 1.35; font-weight: 700; min-height: 12vh; }
+  #next { position: absolute; right: 2vw; bottom: 1.5vh; font-size: 3vmin; animation: bob 1s infinite; }
+  @keyframes bob { 50% { transform: translateY(.6vh); } }
+  #help { position: absolute; top: 3vmin; right: 3vmin; color: #fff; font-size: 1.8vmin; opacity: .7; text-align: right; }
+</style>
+</head>
+<body>
+<div id="world">
+  <div class="moon"></div>
+  <div class="hill" style="left:-10%;top:38%;width:60%;height:30%"></div>
+  <div class="hill" style="left:45%;top:40%;width:70%;height:34%;background:#4f9a46"></div>
+  <div class="house"></div>
+  <div class="hud">♥ ♥ ♥ &nbsp; ★ 120</div>
+  <div id="help">Braidy demo screen · point the iPad's camera here<br>Click or press space for the next line</div>
+</div>
+<div id="box">
+  <div id="name"></div>
+  <div id="text"></div>
+  <div id="next">▼</div>
+</div>
+<script>
+// An original little conversation (no real game). Names sit in the tag above the box, like most games.
+const lines = [
+  ["Pip", "Oh! You're finally awake! I've been waiting all morning."],
+  ["Grandma Fern", "Pip, let our guest breathe. Would you like some berry tea, dear?"],
+  ["Pip", "No time for tea! The moon bell is ringing, and that only happens once a year!"],
+  ["", "A soft chime drifts down from the hill."],
+  ["Grandma Fern", "...Be careful out there. The fog likes to play tricks on travelers."],
+  ["Pip", "We will! Come on, follow me. Last one to the bell is a soggy mushroom!"],
+];
+let i = -1, timer = null;
+const nameEl = document.getElementById("name"), textEl = document.getElementById("text");
+function show(k) {
+  const [who, said] = lines[k];
+  nameEl.textContent = who; nameEl.style.display = who ? "block" : "none";
+  textEl.textContent = ""; clearInterval(timer);
+  let n = 0;                                    // typewriter, like a real game
+  timer = setInterval(() => { textEl.textContent = said.slice(0, ++n); if (n >= said.length) clearInterval(timer); }, 35);
+}
+function next() { i = (i + 1) % lines.length; show(i); }
+addEventListener("click", next);
+addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); next(); } });
+next();
+setInterval(next, 7000);                          // and moves on by itself every 7 seconds
+</script>
+</body>
+</html>
